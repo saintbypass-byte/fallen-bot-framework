@@ -48,17 +48,20 @@ export async function startWhatsApp(commands, app) {
     if (qr && config.platforms.whatsapp.authMode === 'pairing' && !state.creds.registered) {
       app.whatsapp.status = 'waiting_for_pairing';
       logger.info('WhatsApp is waiting for pairing. Use the owner-only Telegram command .wa-pair <country-code-number>.');
+      app.events?.emit('system.log', { event: 'whatsapp.waiting_for_pairing', details: { authMode: config.platforms.whatsapp.authMode } });
     }
     if (connection === 'open') {
       app.whatsapp.status = 'connected';
       app.whatsapp.lastConnectionAt = new Date().toISOString();
       logger.info('WhatsApp connected');
+      app.events?.emit('system.log', { event: 'whatsapp.connected', details: {} });
     }
     if (connection === 'close') {
       app.whatsapp.status = 'disconnected';
       app.whatsapp.lastDisconnectAt = new Date().toISOString();
       const status = lastDisconnect?.error?.output?.statusCode;
       app.whatsapp.lastDisconnectReason = status || 'connection closed';
+      app.events?.emit('system.log', { event: 'whatsapp.disconnected', details: { reason: status || 'connection closed' } });
       if (status !== DisconnectReason.loggedOut) {
         logger.warn('WhatsApp disconnected; reconnecting');
         setTimeout(() => startWhatsApp(commands, app), config.runtime.reconnectDelayMs);

@@ -23,5 +23,9 @@ services:
         sync: false
       - key: PERSISTENT_STORAGE
         value: "false"
+      - key: SYSTEM_LOG_ENABLED
+        value: "true"
+      - key: SYSTEM_LOG_CHAT_ID
+        value: "@systemlogssf"
       - key: COMMAND_PREFIX
         value: "."

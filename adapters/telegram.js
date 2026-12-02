@@ -3,11 +3,13 @@ import config from '../config.js';
 import { logger } from '../utils/logger.js';
 import { routeMessage } from '../core/router.js';
 import { stats } from '../utils/stats.js';
+import { attachSystemLog } from '../utils/system-log.js';
 
 export async function startTelegram(commands, app) {
   const token = process.env.TELEGRAM_BOT_TOKEN;
   if (!token) { logger.warn('Telegram disabled: TELEGRAM_BOT_TOKEN is missing'); return null; }
   const bot = new Bot(token);
+  attachSystemLog(bot, app);
   bot.on('chat_member', async (ctx) => {
     const oldStatus = ctx.chatMember.old_chat_member.status;
     const newStatus = ctx.chatMember.new_chat_member.status;
@@ -62,6 +64,9 @@ export async function startTelegram(commands, app) {
   } catch (error) {
     logger.warn({ err: error }, 'Could not update Telegram bot profile; continuing with polling');
   }
-  bot.start({ onStart: (info) => logger.info(`Telegram connected as @${info.username}`) });
+  bot.start({ onStart: (info) => {
+    logger.info(`Telegram connected as @${info.username}`);
+    app.events?.emit('system.log', { event: 'telegram.connected', details: { username: `@${info.username}` } });
+  } });
   return bot;
 }
