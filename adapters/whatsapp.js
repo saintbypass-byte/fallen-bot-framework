@@ -10,6 +10,8 @@ export async function startWhatsApp(commands, app) {
   const { state, saveCreds } = await useMultiFileAuthState(whatsappAuthPath);
   const socket = makeWASocket({ auth: state, browser: Browsers.ubuntu('FALLEN'), printQRInTerminal: false, logger });
   const knownChats = app.whatsapp?.chats || new Map();
+  const pairingState = app.pairingState || { phone: null, resolve: null, reject: null, timer: null };
+  app.pairingState = pairingState;
   app.whatsapp = {
     socket,
     chats: knownChats,
@@ -21,16 +23,55 @@ export async function startWhatsApp(commands, app) {
     lastDisconnectAt: null,
     lastDisconnectReason: null,
     lastPairingError: null,
+    pairingReady: false,
     get registered() { return Boolean(state.creds.registered); },
-    requestPairingCode: async (phone) => {
+    requestPairingCode: (phone) => {
       if (state.creds.registered) throw new Error('WhatsApp is already registered');
       const normalizedPhone = String(phone || '').replace(/\D/g, '');
       if (!normalizedPhone) throw new Error('A phone number with country code is required');
-      const code = await socket.requestPairingCode(normalizedPhone);
-      logger.info('WhatsApp pairing code generated for the owner');
-      return code;
+      if (pairingState.resolve) throw new Error('A pairing request is already pending');
+      pairingState.phone = normalizedPhone;
+      return new Promise((resolve, reject) => {
+        pairingState.resolve = resolve;
+        pairingState.reject = reject;
+        pairingState.timer = setTimeout(() => {
+          pairingState.phone = null;
+          pairingState.resolve = null;
+          pairingState.reject = null;
+          pairingState.timer = null;
+          reject(new Error('Timed out waiting for WhatsApp pairing socket'));
+        }, 20000);
+        if (app.whatsapp.pairingReady) void issuePairingCode();
+      });
     },
   };
+  async function issuePairingCode() {
+    if (!pairingState.phone || state.creds.registered || !app.whatsapp?.pairingReady) return;
+    const phone = pairingState.phone;
+    try {
+      const code = await socket.requestPairingCode(phone);
+      clearTimeout(pairingState.timer);
+      pairingState.phone = null;
+      pairingState.timer = null;
+      const resolve = pairingState.resolve;
+      pairingState.resolve = null;
+      pairingState.reject = null;
+      app.whatsapp.lastPairingError = null;
+      logger.info('WhatsApp pairing code generated for the owner');
+      resolve?.(code);
+    } catch (error) {
+      app.whatsapp.lastPairingError = error?.message || String(error);
+      if (error?.output?.statusCode === DisconnectReason.loggedOut) {
+        clearTimeout(pairingState.timer);
+        pairingState.phone = null;
+        pairingState.timer = null;
+        const reject = pairingState.reject;
+        pairingState.resolve = null;
+        pairingState.reject = null;
+        reject?.(error);
+      }
+    }
+  }
   socket.ev.on('creds.update', saveCreds);
   socket.ev.on('group-participants.update', async ({ id, participants, action }) => {
     if (action !== 'add' && action !== 'remove') return;
@@ -47,8 +88,10 @@ export async function startWhatsApp(commands, app) {
     if (qr && config.platforms.whatsapp.authMode === 'qr') qrcode.generate(qr, { small: true });
     if (qr && config.platforms.whatsapp.authMode === 'pairing' && !state.creds.registered) {
       app.whatsapp.status = 'waiting_for_pairing';
+      app.whatsapp.pairingReady = true;
       logger.info('WhatsApp is waiting for pairing. Use the owner-only Telegram command .wa-pair <country-code-number>.');
       app.events?.emit('system.log', { event: 'whatsapp.waiting_for_pairing', details: { authMode: config.platforms.whatsapp.authMode } });
+      void issuePairingCode();
     }
     if (connection === 'open') {
       app.whatsapp.status = 'connected';
@@ -58,6 +101,7 @@ export async function startWhatsApp(commands, app) {
     }
     if (connection === 'close') {
       app.whatsapp.status = 'disconnected';
+      app.whatsapp.pairingReady = false;
       app.whatsapp.lastDisconnectAt = new Date().toISOString();
       const status = lastDisconnect?.error?.output?.statusCode;
       app.whatsapp.lastDisconnectReason = status || 'connection closed';
