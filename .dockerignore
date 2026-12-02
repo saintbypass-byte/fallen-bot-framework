@@ -1,0 +1,8 @@
+node_modules
+.git
+.env
+auth
+database/*.json
+reports
+npm-debug.log
+.DS_Store

@@ -1,0 +1,21 @@
+{
+  "name": "fallen-bot-framework",
+  "version": "1.0.0-beta",
+  "description": "A modular, dual-platform WhatsApp and Telegram bot starter framework.",
+  "type": "module",
+  "main": "main.js",
+  "engines": { "node": ">=20.0.0" },
+  "scripts": {
+    "start": "node main.js",
+    "dev": "node --watch main.js",
+    "check": "node --check main.js && node --check config.js",
+    "test:stress": "node tests/stress-test.js"
+  },
+  "dependencies": {
+    "baileys": "^7.0.0-rc.14",
+    "dotenv": "^18.0.10",
+    "grammy": "^1.48.0",
+    "pino": "^10.4.0",
+    "qrcode-terminal": "^0.12.0"
+  }
+}

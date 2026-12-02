@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: fallen-bot
+    runtime: node
+    plan: free
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: 20
+      - key: WA_ENABLED
+        value: "false"
+      - key: TELEGRAM_ENABLED
+        value: "true"
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: OWNER_TELEGRAM_ID
+        sync: false
+      - key: OWNER_NAME
+        sync: false
+      - key: OWNER_NUMBER
+        sync: false
+      - key: COMMAND_PREFIX
+        value: "."

@@ -1,0 +1,57 @@
+import config from '../config.js';
+
+export function brand(text) {
+  const { title } = config.branding.styles;
+  return `${title.repeat(3)} ${config.branding.emojis.crown} ${config.bot.name} ${title.repeat(3)}\n${text}`;
+}
+
+export function interpolate(text, values) {
+  return text.replace(/\{(\w+)\}/g, (_, key) => values[key] ?? `{${key}}`);
+}
+
+export function formatUptime(seconds) {
+  const d = Math.floor(seconds / 86400); seconds %= 86400;
+  const h = Math.floor(seconds / 3600); seconds %= 3600;
+  const m = Math.floor(seconds / 60); const s = Math.floor(seconds % 60);
+  return `${d}d ${h}h ${m}m ${s}s`;
+}
+
+export function formatMenu(commands, platform) {
+  const groups = new Map();
+  for (const command of commands.filter((item) => item.enabled !== false)) {
+    if (!groups.has(command.category)) groups.set(command.category, []);
+    groups.get(command.category).push(command);
+  }
+  const categoryOrder = ['System', 'General', 'Productivity', 'Fun', 'Moderation', 'Owner'];
+  const sortedGroups = [...groups.entries()].sort(([a], [b]) => {
+    const ai = categoryOrder.indexOf(a); const bi = categoryOrder.indexOf(b);
+    return (ai === -1 ? 99 : ai) - (bi === -1 ? 99 : bi) || a.localeCompare(b);
+  });
+  const width = 32;
+  const line = config.branding.styles.footer.repeat(width);
+  const title = `${config.branding.emojis.crown} ${config.bot.name} ${config.branding.emojis.crown}`;
+  const lines = [
+    `╭${config.branding.styles.title.repeat(width - 2)}╮`,
+    `│${title.padStart(Math.floor((width - 2 + title.length) / 2)).padEnd(width - 2)}│`,
+    `│ ${config.bot.theme} • v${config.bot.version}`.padEnd(width - 1) + '│',
+    `╰${config.branding.styles.title.repeat(width - 2)}╯`,
+    `${config.branding.emojis.spark} ${config.bot.description}`,
+    `${config.branding.emojis.bullet} Platform: ${platform}  ${config.branding.emojis.ok} Online`,
+  ];
+  let number = 1;
+  for (const [category, items] of sortedGroups) {
+    lines.push(`\n┏━ ${config.branding.emojis.spark} ${category.toUpperCase()} ${'━'.repeat(Math.max(2, width - category.length - 8))}┓`);
+    for (const item of items) {
+      const aliases = item.aliases?.length ? ` [${item.aliases.join(', ')}]` : '';
+      const lock = item.permission === 'owner' ? ' 🔒' : '';
+      lines.push(`┃ ${String(number).padStart(2, '0')}. ${config.command.prefix}${item.name}${lock}${aliases}`);
+      if (config.branding.menu.showDescriptions) lines.push(`┃     ${item.description}`);
+      number += 1;
+    }
+    lines.push(`┗${'━'.repeat(width - 2)}┛`);
+  }
+  lines.push(`\n${line}`);
+  lines.push(`${config.branding.emojis.crown} ${number - 1} commands  •  Prefix: ${config.command.prefix}`);
+  lines.push(`Type ${config.command.prefix}help for this menu again.`);
+  return lines.join('\n');
+}

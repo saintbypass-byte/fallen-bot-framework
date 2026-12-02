@@ -1,0 +1,34 @@
+{
+  "status": "PASS",
+  "runAt": "2026-12-02T03:34:21+02:00",
+  "options": {
+    "users": 20,
+    "messages": 1000,
+    "concurrency": 40,
+    "seed": 1337,
+    "platform": "both",
+    "guards": true
+  },
+  "loadedCommands": 41,
+  "ownerOnlyCommands": 32,
+  "traffic": {
+    "attempted": 1046,
+    "handled": 285,
+    "blocked": 687,
+    "ignored": 74,
+    "replies": 319,
+    "deleted": 687,
+    "botErrors": 0
+  },
+  "latencyMs": {
+    "p50": 0.02,
+    "p95": 20.93,
+    "p99": 53.74,
+    "max": 373.79
+  },
+  "throughput": {
+    "deliveriesPerSecond": 233.12
+  },
+  "platformSignals": 327,
+  "failures": []
+}

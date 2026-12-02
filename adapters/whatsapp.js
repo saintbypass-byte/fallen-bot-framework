@@ -1,0 +1,81 @@
+import makeWASocket, { Browsers, DisconnectReason, useMultiFileAuthState } from 'baileys';
+import qrcode from 'qrcode-terminal';
+import { logger } from '../utils/logger.js';
+import config from '../config.js';
+import { routeMessage } from '../core/router.js';
+import { stats } from '../utils/stats.js';
+import { whatsappAuthPath } from '../utils/paths.js';
+
+export async function startWhatsApp(commands, app) {
+  const { state, saveCreds } = await useMultiFileAuthState(whatsappAuthPath);
+  const socket = makeWASocket({ auth: state, browser: Browsers.ubuntu('FALLEN'), printQRInTerminal: false, logger });
+  socket.ev.on('creds.update', saveCreds);
+  socket.ev.on('group-participants.update', async ({ id, participants, action }) => {
+    if (action !== 'add' && action !== 'remove') return;
+    for (const participant of participants) {
+      const number = participant.split('@')[0];
+      app.events?.emit(action === 'add' ? 'member.joined' : 'member.left', {
+        platform: 'whatsapp', chatId: id, userId: participant, userName: `@${number}`,
+        groupName: id, mention: participant, send: (text) => socket.sendMessage(id, { text, mentions: [participant] }),
+        occurredAt: new Date().toISOString(),
+      });
+    }
+  });
+  socket.ev.on('connection.update', async ({ connection, lastDisconnect, qr }) => {
+    if (qr && config.platforms.whatsapp.authMode === 'qr') qrcode.generate(qr, { small: true });
+    if (qr && config.platforms.whatsapp.authMode === 'pairing' && !socket.authState?.creds?.registered) {
+      try {
+        const phone = config.bot.ownerNumber.replace(/\D/g, '');
+        const code = await socket.requestPairingCode(phone);
+        logger.info(`WhatsApp pairing code: ${code}`);
+      } catch (error) {
+        logger.error({ err: error }, 'Could not request WhatsApp pairing code');
+        app.events?.emit('bot.error', { type: 'whatsapp.pairing', error, occurredAt: new Date().toISOString() });
+      }
+    }
+    if (connection === 'open') logger.info('WhatsApp connected');
+    if (connection === 'close') {
+      const status = lastDisconnect?.error?.output?.statusCode;
+      if (status !== DisconnectReason.loggedOut) {
+        logger.warn('WhatsApp disconnected; reconnecting');
+        setTimeout(() => startWhatsApp(commands, app), config.runtime.reconnectDelayMs);
+      } else {
+        const error = new Error('WhatsApp logged out; delete auth/whatsapp and log in again');
+        logger.error(error.message);
+        app.events?.emit('bot.error', { type: 'whatsapp.logout', error, occurredAt: new Date().toISOString() });
+      }
+    }
+  });
+  socket.ev.on('messages.upsert', async ({ messages }) => {
+    for (const message of messages) {
+      if (!message.message || message.key.fromMe) continue;
+      stats.increment('received');
+      const text = message.message.conversation || message.message.extendedTextMessage?.text || '';
+      const jid = message.key.remoteJid;
+      const sender = message.key.participant || jid;
+      const ownerJid = `${config.bot.ownerNumber}@s.whatsapp.net`;
+      let isAdmin = false;
+      if (jid?.endsWith('@g.us')) {
+        try {
+          const metadata = await socket.groupMetadata(jid);
+          isAdmin = metadata.participants.find((participant) => participant.id === sender)?.admin != null;
+        } catch (error) { logger.debug({ err: error, jid }, 'Could not read WhatsApp group permissions'); }
+      }
+      const context = {
+        platform: 'whatsapp', text, sender, chatId: jid, isGroup: jid?.endsWith('@g.us'), isAdmin, config,
+        isOwner: sender === ownerJid || sender.replace(/\D/g, '') === config.bot.ownerNumber,
+        raw: message, client: socket, messageKey: message.key,
+        reply: (content) => socket.sendMessage(jid, { text: content }),
+        deleteMessage: () => socket.sendMessage(jid, { delete: message.key }),
+      };
+      let blocked = false;
+      for (const guard of app.messageGuards || []) {
+        if (await guard(context)) { blocked = true; break; }
+      }
+      if (blocked) continue;
+      const handled = await routeMessage(context, commands, app);
+      if (handled) stats.increment('handled');
+    }
+  });
+  return socket;
+}

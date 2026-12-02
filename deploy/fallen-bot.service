@@ -1,0 +1,19 @@
+[Unit]
+Description=FALLEN Telegram and WhatsApp Bot
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=fallen
+Group=fallen
+WorkingDirectory=/opt/fallen-bot
+EnvironmentFile=/opt/fallen-bot/.env
+Environment=NODE_ENV=production
+ExecStart=/usr/bin/npm start
+Restart=always
+RestartSec=5
+KillSignal=SIGTERM
+
+[Install]
+WantedBy=multi-user.target

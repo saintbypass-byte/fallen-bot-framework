@@ -1,0 +1,16 @@
+{
+  "name": "FALLEN Bot Framework",
+  "description": "Modular WhatsApp and Telegram bot framework",
+  "repository": "https://github.com/your-user/fallen-bot",
+  "keywords": ["node", "telegram", "whatsapp", "bot"],
+  "env": {
+    "TELEGRAM_BOT_TOKEN": { "description": "Telegram BotFather token", "required": false },
+    "OWNER_TELEGRAM_ID": { "description": "Numeric Telegram owner ID", "required": false },
+    "OWNER_NAME": { "description": "Bot owner display name", "value": "fallen.saint" },
+    "OWNER_NUMBER": { "description": "WhatsApp owner number without plus signs", "required": false },
+    "WA_ENABLED": { "description": "Enable WhatsApp", "value": "false" },
+    "TELEGRAM_ENABLED": { "description": "Enable Telegram", "value": "true" },
+    "WA_AUTH_MODE": { "description": "WhatsApp login mode: pairing or qr", "value": "pairing" }
+  },
+  "buildpacks": [{ "url": "heroku/nodejs" }]
+}

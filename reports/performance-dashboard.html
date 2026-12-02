@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>FALLEN Performance Dashboard</title>
+  <style>
+    :root { --bg:#07090d; --panel:#111722; --panel2:#151d2a; --line:#273247; --text:#edf4f1; --muted:#8d9aa8; --lime:#b7f36b; --mint:#76e4b5; --violet:#a88bff; --red:#ff7d8d; --amber:#ffc96b; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:radial-gradient(circle at 8% 0%,#16252a 0,#07090d 36%),var(--bg); color:var(--text); font:14px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; }
+    .shell { max-width:1280px; margin:auto; padding:32px 22px 54px; }
+    .hero { display:flex; justify-content:space-between; gap:24px; align-items:flex-end; margin-bottom:28px; }
+    .eyebrow { color:var(--lime); text-transform:uppercase; letter-spacing:.18em; font-size:11px; font-weight:800; }
+    h1 { margin:7px 0 4px; font-size:clamp(30px,5vw,58px); letter-spacing:-.055em; line-height:1; }
+    .subtitle { margin:0; color:var(--muted); max-width:660px; }
+    .status { border:1px solid #406638; color:var(--lime); background:#142215; padding:9px 14px; border-radius:999px; font-weight:800; white-space:nowrap; box-shadow:0 0 28px #90d55016; }
+    .grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px; }
+    .card { background:linear-gradient(145deg,#141d29e8,#0e141de8); border:1px solid var(--line); border-radius:18px; box-shadow:0 16px 45px #0005; }
+    .kpi { padding:20px; min-height:142px; position:relative; overflow:hidden; }
+    .kpi:after { content:""; position:absolute; width:110px; height:110px; border-radius:50%; right:-42px; bottom:-55px; background:var(--glow,#b7f36b); opacity:.12; filter:blur(2px); }
+    .label { color:var(--muted); text-transform:uppercase; letter-spacing:.13em; font-size:10px; font-weight:800; }
+    .value { margin-top:16px; font-size:32px; font-weight:850; letter-spacing:-.04em; }
+    .unit { color:var(--muted); font-size:12px; margin-left:3px; font-weight:600; }
+    .note { color:var(--muted); font-size:12px; margin-top:5px; }
+    .content { display:grid; grid-template-columns:1.1fr .9fr; gap:14px; margin-top:14px; }
+    .panel { padding:22px; }
+    .panel h2 { margin:0 0 4px; font-size:17px; letter-spacing:-.02em; }
+    .panel p { color:var(--muted); margin:0 0 20px; font-size:12px; }
+    .bar-row { display:grid; grid-template-columns:72px 1fr 74px; align-items:center; gap:12px; margin:16px 0; }
+    .bar-label { font-size:12px; font-weight:800; }
+    .track { height:12px; background:#202a39; border-radius:99px; overflow:hidden; }
+    .bar { height:100%; width:0; border-radius:inherit; background:linear-gradient(90deg,var(--mint),var(--lime)); transition:width .8s ease; }
+    .bar.violet { background:linear-gradient(90deg,var(--violet),#d6caff); }
+    .bar.amber { background:linear-gradient(90deg,var(--amber),#fff0bd); }
+    .bar.red { background:linear-gradient(90deg,var(--red),#ffc0c8); }
+    .bar-value { text-align:right; color:var(--text); font-variant-numeric:tabular-nums; font-weight:750; font-size:12px; }
+    .throughput-number { font-size:54px; line-height:1; font-weight:900; letter-spacing:-.07em; color:var(--lime); margin:14px 0 4px; }
+    .throughput-number small { font-size:15px; color:var(--muted); letter-spacing:0; }
+    .ring-wrap { display:flex; align-items:center; gap:22px; margin:10px 0 22px; }
+    .ring { width:128px; height:128px; border-radius:50%; display:grid; place-items:center; background:conic-gradient(var(--red) 0 65.7%,var(--mint) 65.7% 92.9%,var(--amber) 92.9% 100%); position:relative; flex:0 0 auto; }
+    .ring:after { content:""; width:82px; height:82px; background:var(--panel); border-radius:50%; position:absolute; }
+    .ring strong { position:relative; z-index:1; font-size:21px; }
+    .legend { display:grid; gap:9px; width:100%; }
+    .legend-row { display:flex; justify-content:space-between; color:var(--muted); font-size:12px; }
+    .legend-row span:first-child:before { content:""; display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--dot); margin-right:8px; }
+    .legend-row strong { color:var(--text); }
+    .table { display:grid; grid-template-columns:1fr auto; gap:0; border-top:1px solid var(--line); }
+    .table div { padding:10px 0; border-bottom:1px solid var(--line); color:var(--muted); }
+    .table div:nth-child(even) { color:var(--text); font-weight:750; text-align:right; font-variant-numeric:tabular-nums; }
+    .footer { margin-top:14px; padding:16px 20px; display:flex; justify-content:space-between; gap:16px; color:var(--muted); font-size:12px; }
+    .footer a { color:var(--lime); text-decoration:none; }
+    code { color:var(--mint); }
+    @media (max-width:860px) { .grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .content { grid-template-columns:1fr; } .hero { align-items:flex-start; flex-direction:column; } }
+    @media (max-width:520px) { .shell { padding:22px 13px 36px; } .grid { grid-template-columns:1fr; } .kpi { min-height:118px; } .value { margin-top:10px; } }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header class="hero">
+      <div>
+        <div class="eyebrow">♣ FALLEN / PERFORMANCE LAB</div>
+        <h1>Stress Test Dashboard</h1>
+        <p class="subtitle">A visual readout of the offline multi-user command stress run. Built from the latest validated result with guards, plugins, and both platform simulators enabled.</p>
+      </div>
+      <div class="status">● PASS · 0 BOT ERRORS</div>
+    </header>
+
+    <section class="grid" aria-label="Key performance indicators">
+      <article class="card kpi" style="--glow:var(--lime)"><div class="label">Throughput</div><div class="value">233.12<span class="unit">/ sec</span></div><div class="note">deliveries per second</div></article>
+      <article class="card kpi" style="--glow:var(--mint)"><div class="label">P95 latency</div><div class="value">20.93<span class="unit">ms</span></div><div class="note">95% of deliveries faster</div></article>
+      <article class="card kpi" style="--glow:var(--violet)"><div class="label">Deliveries</div><div class="value">1,046</div><div class="note">20 users · both platforms</div></article>
+      <article class="card kpi" style="--glow:var(--red)"><div class="label">Protection blocks</div><div class="value">687</div><div class="note">anti-link / anti-spam guard actions</div></article>
+    </section>
+
+    <section class="content">
+      <article class="card panel">
+        <h2>Latency percentiles</h2>
+        <p>Lower is better. Bars are normalized to the slowest observed delivery at 373.79 ms.</p>
+        <div id="latency-bars"></div>
+      </article>
+      <article class="card panel">
+        <h2>Throughput profile</h2>
+        <p>Command routing throughput with protection guards enabled.</p>
+        <div class="throughput-number">233.12 <small>deliveries/sec</small></div>
+        <div class="ring-wrap">
+          <div class="ring"><strong>27.2%</strong></div>
+          <div class="legend">
+            <div class="legend-row" style="--dot:var(--mint)"><span>Handled</span><strong>285 · 27.2%</strong></div>
+            <div class="legend-row" style="--dot:var(--red)"><span>Blocked</span><strong>687 · 65.7%</strong></div>
+            <div class="legend-row" style="--dot:var(--amber)"><span>Ignored</span><strong>74 · 7.1%</strong></div>
+          </div>
+        </div>
+        <div id="traffic-bars"></div>
+      </article>
+    </section>
+
+    <section class="content">
+      <article class="card panel">
+        <h2>Run configuration</h2>
+        <p>Deterministic settings captured with the report.</p>
+        <div class="table">
+          <div>Platform simulators</div><div>WhatsApp + Telegram</div>
+          <div>Simulated users</div><div>20</div>
+          <div>Traffic messages</div><div>1,000</div>
+          <div>Concurrency</div><div>40</div>
+          <div>Random seed</div><div>1337</div>
+          <div>Loaded commands</div><div>41</div>
+          <div>Owner-only commands</div><div>32</div>
+          <div>Platform signals</div><div>327</div>
+        </div>
+      </article>
+      <article class="card panel">
+        <h2>Operational readout</h2>
+        <p>What the latest run says about the bot.</p>
+        <div class="table">
+          <div>p50 latency</div><div>0.02 ms</div>
+          <div>p95 latency</div><div>20.93 ms</div>
+          <div>p99 latency</div><div>53.74 ms</div>
+          <div>Maximum latency</div><div>373.79 ms</div>
+          <div>Replies sent</div><div>319</div>
+          <div>Messages deleted</div><div>687</div>
+          <div>Bot errors</div><div style="color:var(--lime)">0</div>
+          <div>Failures</div><div style="color:var(--lime)">0</div>
+        </div>
+      </article>
+    </section>
+
+    <footer class="card footer">
+      <span>Run captured <code>2026-12-02 03:34:21 +02:00</code></span>
+      <a href="stress-latest.json" download>Download raw JSON ↗</a>
+    </footer>
+  </main>
+  <script>
+    const latency = [
+      { label:'p50', value:0.02, cls:'' },
+      { label:'p95', value:20.93, cls:'violet' },
+      { label:'p99', value:53.74, cls:'amber' },
+      { label:'max', value:373.79, cls:'red' }
+    ];
+    const traffic = [
+      { label:'handled', value:285, cls:'' },
+      { label:'blocked', value:687, cls:'red' },
+      { label:'ignored', value:74, cls:'amber' },
+      { label:'replies', value:319, cls:'violet' },
+      { label:'deleted', value:687, cls:'red' }
+    ];
+    function drawBars(id, rows, max, suffix) {
+      const target = document.getElementById(id);
+      target.innerHTML = rows.map(row => `<div class="bar-row"><div class="bar-label">${row.label}</div><div class="track"><div class="bar ${row.cls}" style="width:${Math.max(1.5, row.value / max * 100)}%"></div></div><div class="bar-value">${row.value}${suffix}</div></div>`).join('');
+    }
+    drawBars('latency-bars', latency, 373.79, ' ms');
+    drawBars('traffic-bars', traffic, 687, '');
+  </script>
+</body>
+</html>
