@@ -12,6 +12,18 @@ import { showStartup } from './utils/startup.js';
 import { startHealthServer } from './utils/health-server.js';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
+let runtimeApp;
+
+async function alertAndExit(event, error, code = 1) {
+  try {
+    await runtimeApp?.systemLog?.alert(event, { error: error?.message || error || 'process event' });
+  } finally {
+    process.exit(code);
+  }
+}
+
+process.once('SIGTERM', () => void alertAndExit('service.shutdown_or_restart', null, 0));
+process.once('uncaughtException', (error) => void alertAndExit('service.uncaught_exception', error));
 
 async function start() {
   await showStartup();
@@ -19,6 +31,7 @@ async function start() {
   const commands = await loadCommands(path.join(root, 'commands'));
   // Plugins may register commands and short-lived per-user interactions here.
   const app = { config, commands, logger, events: new EventEmitter(), interactions: new Map(), messageGuards: [], state: { status: 'starting' } };
+  runtimeApp = app;
   await loadPlugins(path.join(root, 'plugins'), app);
   await loadEvents(path.join(root, 'events'), app);
   startHealthServer(app);
@@ -28,4 +41,8 @@ async function start() {
   app.state.status = 'running';
 }
 
-start().catch((error) => { logger.fatal({ err: error }, 'FALLEN failed to start'); process.exitCode = 1; });
+start().catch(async (error) => {
+  logger.fatal({ err: error }, 'FALLEN failed to start');
+  await runtimeApp?.systemLog?.alert('service.failed_to_start', { error: error?.message || error });
+  process.exitCode = 1;
+});

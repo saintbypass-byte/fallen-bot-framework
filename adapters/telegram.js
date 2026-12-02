@@ -66,7 +66,10 @@ export async function startTelegram(commands, app) {
   }
   bot.start({ onStart: (info) => {
     logger.info(`Telegram connected as @${info.username}`);
-    app.events?.emit('system.log', { event: 'telegram.connected', details: { username: `@${info.username}` } });
+    app.events?.emit('system.log', { event: 'service.started_or_restarted', alert: true, details: {
+      telegram: `@${info.username}`,
+      renderService: process.env.RENDER_SERVICE_NAME || 'fallen-bot',
+    } });
   } });
   return bot;
 }

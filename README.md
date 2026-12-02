@@ -224,6 +224,8 @@ The pack is intentionally diagnostic and maintenance-focused. It does not includ
 
 When Telegram is enabled, the bot sends operational summaries to `SYSTEM_LOG_CHAT_ID` (default: `@systemlogssf`). Add the bot to that channel as an administrator with permission to post messages. The log bridge reports lifecycle events, command names, and sanitized errors only. It does not send message contents, command arguments, pairing codes, tokens, authentication paths, or stack traces.
 
+Set `ALERT_TELEGRAM_ID` to the owner's numeric Telegram ID, or leave it blank to use `OWNER_TELEGRAM_ID`. The bot sends a direct alert when the service starts or restarts, receives a graceful shutdown signal, fails during startup, or encounters selected Telegram/WhatsApp failures. A forced Render kill such as an out-of-memory termination or infrastructure outage cannot send a final message from inside the process; use Render health checks or an external monitor for those cases.
+
 ## Offline stress testing
 
 Run the comprehensive multi-user harness without connecting to WhatsApp or Telegram:

@@ -27,5 +27,7 @@ services:
         value: "true"
       - key: SYSTEM_LOG_CHAT_ID
         value: "@systemlogssf"
+      - key: ALERT_TELEGRAM_ID
+        sync: false
       - key: COMMAND_PREFIX
         value: "."
