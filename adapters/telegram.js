@@ -24,8 +24,12 @@ export async function startTelegram(commands, app) {
   });
   bot.on('message:text', async (ctx) => {
     stats.increment('received');
-    const text = ctx.message.text;
     const ownerId = String(config.bot.ownerTelegramId || '');
+    const isPrivateOwner = ctx.chat.type === 'private' && ownerId && String(ctx.from.id) === ownerId;
+    const rawText = ctx.message.text.trim();
+    const text = rawText.startsWith('/')
+      ? `${config.command.prefix}${rawText.slice(1)}`
+      : (isPrivateOwner && /^wa-pair(?:\s|$)/i.test(rawText) ? `${config.command.prefix}${rawText}` : rawText);
     let isAdmin = false;
     if (ctx.chat.type === 'group' || ctx.chat.type === 'supergroup') {
       try {

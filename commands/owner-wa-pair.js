@@ -1,4 +1,8 @@
+import { InputFile } from 'grammy';
+import { fileURLToPath } from 'node:url';
 import { ownerCommand } from '../utils/owner-command.js';
+
+const pairingImagePath = fileURLToPath(new URL('../assets/pairing-card.png', import.meta.url));
 
 function normalizePhone(value) {
   return String(value || '').replace(/\D/g, '');
@@ -7,7 +11,7 @@ function normalizePhone(value) {
 export default ownerCommand(
   'wa-pair',
   'Request a WhatsApp pairing code and send it privately in Telegram.',
-  async ({ reply, args, app, config }) => {
+  async ({ reply, args, app, config, raw }) => {
     if (!config.platforms.whatsapp.enabled) {
       await reply('WhatsApp is disabled. Set WA_ENABLED=true and redeploy before pairing.');
       return;
@@ -30,8 +34,23 @@ export default ownerCommand(
       return;
     }
 
-    await reply('Requesting a WhatsApp pairing code. Keep WhatsApp open on your phone, then enter the code under Linked devices.');
+    await raw?.replyWithChatAction?.('typing');
+    const progress = await reply('⏳ Preparing WhatsApp pairing…');
+    await new Promise((resolve) => setTimeout(resolve, 900));
+    await raw?.replyWithChatAction?.('typing');
     const code = await whatsapp.requestPairingCode(phone);
-    await reply(`WhatsApp pairing code: ${code}\n\nOn your phone: WhatsApp → Settings → Linked devices → Link a device → Link with phone number instead.\nEnter this code before it expires.`);
+    if (raw?.replyWithPhoto) {
+      try {
+        await raw.replyWithPhoto(new InputFile(pairingImagePath), { caption: '✦ FALLEN WhatsApp pairing is ready ✦' });
+      } catch (error) {
+        app.events?.emit('bot.error', { type: 'telegram.pairing-image', error, occurredAt: new Date().toISOString() });
+      }
+    }
+    const message = `🔐 WhatsApp pairing code: ${code}\n\nOn your phone: WhatsApp → Settings → Linked devices → Link a device → Link with phone number instead.\nEnter this code before it expires.`;
+    if (progress?.message_id && raw?.api?.editMessageText) {
+      await raw.api.editMessageText(raw.chat.id, progress.message_id, message);
+    } else {
+      await reply(message);
+    }
   },
 );
