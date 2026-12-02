@@ -9,6 +9,18 @@ import { whatsappAuthPath } from '../utils/paths.js';
 export async function startWhatsApp(commands, app) {
   const { state, saveCreds } = await useMultiFileAuthState(whatsappAuthPath);
   const socket = makeWASocket({ auth: state, browser: Browsers.ubuntu('FALLEN'), printQRInTerminal: false, logger });
+  app.whatsapp = {
+    socket,
+    get registered() { return Boolean(state.creds.registered); },
+    requestPairingCode: async (phone) => {
+      if (state.creds.registered) throw new Error('WhatsApp is already registered');
+      const normalizedPhone = String(phone || '').replace(/\D/g, '');
+      if (!normalizedPhone) throw new Error('A phone number with country code is required');
+      const code = await socket.requestPairingCode(normalizedPhone);
+      logger.info('WhatsApp pairing code generated for the owner');
+      return code;
+    },
+  };
   socket.ev.on('creds.update', saveCreds);
   socket.ev.on('group-participants.update', async ({ id, participants, action }) => {
     if (action !== 'add' && action !== 'remove') return;
@@ -23,15 +35,8 @@ export async function startWhatsApp(commands, app) {
   });
   socket.ev.on('connection.update', async ({ connection, lastDisconnect, qr }) => {
     if (qr && config.platforms.whatsapp.authMode === 'qr') qrcode.generate(qr, { small: true });
-    if (qr && config.platforms.whatsapp.authMode === 'pairing' && !socket.authState?.creds?.registered) {
-      try {
-        const phone = config.bot.ownerNumber.replace(/\D/g, '');
-        const code = await socket.requestPairingCode(phone);
-        logger.info(`WhatsApp pairing code: ${code}`);
-      } catch (error) {
-        logger.error({ err: error }, 'Could not request WhatsApp pairing code');
-        app.events?.emit('bot.error', { type: 'whatsapp.pairing', error, occurredAt: new Date().toISOString() });
-      }
+    if (qr && config.platforms.whatsapp.authMode === 'pairing' && !state.creds.registered) {
+      logger.info('WhatsApp is waiting for pairing. Use the owner-only Telegram command .wa-pair <country-code-number>.');
     }
     if (connection === 'open') logger.info('WhatsApp connected');
     if (connection === 'close') {

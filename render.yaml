@@ -10,7 +10,7 @@ services:
       - key: NODE_VERSION
         value: 20
       - key: WA_ENABLED
-        value: "false"
+        value: "true"
       - key: TELEGRAM_ENABLED
         value: "true"
       - key: TELEGRAM_BOT_TOKEN

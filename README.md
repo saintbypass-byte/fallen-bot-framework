@@ -23,9 +23,11 @@ The first run creates a local WhatsApp session under `auth/whatsapp/`. That dire
 
 ## Login
 
-Set `WA_AUTH_MODE=pairing` for a code printed in the terminal. Enter that code in WhatsApp under **Linked devices → Link a device → Link with phone number instead**. Set `WA_AUTH_MODE=qr` to print a QR code for scanning. The configured owner number must include the country code without `+`, spaces, or punctuation.
+Set `WA_AUTH_MODE=pairing` to enable pairing-code login. When Telegram is enabled, send the owner-only command `.wa-pair <country-code-number>` to the bot, for example `.wa-pair 263714373922`. The bot sends the code back to the authorized Telegram owner. Enter it in WhatsApp under **Linked devices → Link a device → Link with phone number instead**. Set `WA_AUTH_MODE=qr` to print a QR code for scanning. The phone number must include the country code without `+`, spaces, or punctuation. Pairing codes are never written to logs by the framework.
 
 For Telegram, create a bot with BotFather and put its token in `TELEGRAM_BOT_TOKEN`. Set `OWNER_TELEGRAM_ID` to your numeric Telegram user ID to enable Telegram owner-only commands.
+
+The `.wa-pair` command is owner-only and works only after both `WA_ENABLED=true` and `TELEGRAM_ENABLED=true` are configured. Keep the server's `auth/whatsapp/` directory on persistent storage; it contains the WhatsApp session and must never be committed or shared.
 
 ## Central customization
 
@@ -237,7 +239,7 @@ The bot now starts a small HTTP server whenever `PORT` or `HEALTH_PORT` is set. 
 
 ### Render
 
-The repository includes [`render.yaml`](render.yaml). Create a Blueprint or Web Service from the repository. It uses `npm ci`, `npm start`, and `/health`. Render web services must bind to `0.0.0.0` and the supplied `PORT`; the framework does this automatically. The included Blueprint disables WhatsApp by default because the free/ephemeral setup should not be used as durable WhatsApp session storage. Enable Telegram by adding `TELEGRAM_BOT_TOKEN` and `OWNER_TELEGRAM_ID` as secrets. See the [Render web service documentation](https://render.com/docs/web-services) and [Render health check documentation](https://render.com/docs/health-checks).
+The repository includes [`render.yaml`](render.yaml). Create a Blueprint or Web Service from the repository. It uses `npm ci`, `npm start`, and `/health`. Render web services must bind to `0.0.0.0` and the supplied `PORT`; the framework does this automatically. The included Blueprint enables both Telegram and WhatsApp so the owner can run `.wa-pair <country-code-number>` from Telegram. Add `TELEGRAM_BOT_TOKEN`, `OWNER_TELEGRAM_ID`, and `OWNER_NUMBER` as secrets. Render's free/ephemeral filesystem may lose `auth/whatsapp/` after a restart, so you may need to pair again; use persistent storage or a VPS for durable WhatsApp sessions. See the [Render web service documentation](https://render.com/docs/web-services) and [Render health check documentation](https://render.com/docs/health-checks).
 
 ### Heroku
 
