@@ -1,4 +1,5 @@
 import config from '../config.js';
+import { stats } from './stats.js';
 
 export function brand(text) {
   const { title } = config.branding.styles;
@@ -17,6 +18,10 @@ export function formatUptime(seconds) {
 }
 
 export function formatMenu(commands, platform) {
+  const runtime = stats.snapshot();
+  const memory = process.memoryUsage();
+  const ramMb = Math.round(memory.rss / 1024 / 1024);
+  const enabledCommands = commands.filter((item) => item.enabled !== false).length;
   const groups = new Map();
   const categoryIcons = { System: '⚙️', General: '✦', Productivity: '📝', Fun: '♣️', Moderation: '🛡️', Owner: '👑' };
   for (const command of commands.filter((item) => item.enabled !== false)) {
@@ -38,6 +43,8 @@ export function formatMenu(commands, platform) {
     `╰${'═'.repeat(width - 2)}╯`,
     `${config.branding.emojis.spark} ${config.bot.description}`,
     `╰─ ${config.branding.emojis.ok} ${platform} command center ─╯`,
+    `📊 Uptime: ${formatUptime(runtime.uptimeSeconds)}  •  RAM: ${ramMb} MB`,
+    `⚡ Commands: ${enabledCommands}  •  Received: ${runtime.received}  •  Handled: ${runtime.handled}`,
   ];
   let number = 1;
   for (const [category, items] of sortedGroups) {
