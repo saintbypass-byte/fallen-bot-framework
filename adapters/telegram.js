@@ -52,8 +52,12 @@ export async function startTelegram(commands, app) {
     logger.error({ err: error }, 'Telegram update failed');
     app.events?.emit('bot.error', { type: 'telegram.update', error, occurredAt: new Date().toISOString() });
   });
-  await bot.api.setMyDescription(config.bot.description);
-  await bot.api.setMyShortDescription(config.bot.profile.slice(0, 120));
+  try {
+    await bot.api.setMyDescription(config.bot.description);
+    await bot.api.setMyShortDescription(config.bot.profile.slice(0, 120));
+  } catch (error) {
+    logger.warn({ err: error }, 'Could not update Telegram bot profile; continuing with polling');
+  }
   bot.start({ onStart: (info) => logger.info(`Telegram connected as @${info.username}`) });
   return bot;
 }
