@@ -63,6 +63,6 @@ export default {
     welcome: '✦ 𝑮𝒓𝒊𝒎𝒐𝒊𝒓𝒆 𝑨𝒄𝒄𝒆𝒑𝒕𝒆𝒅 ✦\nWelcome, {user}, to {group}!\nMay your magic grow stronger with every battle. ♣️',
     goodbye: '✦ 𝑮𝒓𝒊𝒎𝒐𝒊𝒓𝒆 𝑪𝒍𝒐𝒔𝒆𝒅 ✦\n{user} has left {group}.\nThe squad will remember your presence. 🌙',
   },
-  processing: { enabled: true, intervalMs: 3500 },
+  processing: { enabled: true, showBar: true, intervalMs: 3500, animationIntervalMs: 650 },
   runtime: { reconnectDelayMs: 5000, logLevel: process.env.LOG_LEVEL || 'info' },
 };

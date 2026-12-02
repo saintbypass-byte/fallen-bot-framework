@@ -212,11 +212,12 @@ Examples include:
 .owner-audit
 .owner-auth
 .wa-status
+.wa-clear confirm
 .owner-maintenance
 .owner-check
 ```
 
-The pack is intentionally diagnostic and maintenance-focused. It does not include arbitrary JavaScript execution, credential output, or irreversible mass actions. The owner-only `.wa-status` command reports the live WhatsApp connection, whether local auth files exist, whether a persistent storage flag is configured, and whether external backup is configured. It never claims a session is backed up merely because files exist. To add another owner command, copy any `commands/owner-*.js` module, keep `permission: 'owner'`, and give it a unique name.
+The pack is intentionally diagnostic and maintenance-focused. It does not include arbitrary JavaScript execution, credential output, or irreversible mass actions. The owner-only `.wa-status` command reports the live WhatsApp connection, whether local auth files exist, whether a persistent storage flag is configured, and whether external backup is configured. It never claims a session is backed up merely because files exist. `.wa-clear` requires the exact `confirm` argument before deleting the WhatsApp session. Commands display a short animated progress bar while they run. To add another owner command, copy any `commands/owner-*.js` module, keep `permission: 'owner'`, and give it a unique name.
 
 ## Offline stress testing
 

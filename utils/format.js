@@ -18,6 +18,7 @@ export function formatUptime(seconds) {
 
 export function formatMenu(commands, platform) {
   const groups = new Map();
+  const categoryIcons = { System: '⚙️', General: '✦', Productivity: '📝', Fun: '♣️', Moderation: '🛡️', Owner: '👑' };
   for (const command of commands.filter((item) => item.enabled !== false)) {
     if (!groups.has(command.category)) groups.set(command.category, []);
     groups.get(command.category).push(command);
@@ -27,20 +28,21 @@ export function formatMenu(commands, platform) {
     const ai = categoryOrder.indexOf(a); const bi = categoryOrder.indexOf(b);
     return (ai === -1 ? 99 : ai) - (bi === -1 ? 99 : bi) || a.localeCompare(b);
   });
-  const width = 32;
+  const width = 36;
   const line = config.branding.styles.footer.repeat(width);
   const title = `${config.branding.emojis.crown} ${config.bot.name} ${config.branding.emojis.crown}`;
   const lines = [
-    `╭${config.branding.styles.title.repeat(width - 2)}╮`,
+    `╭${'═'.repeat(width - 2)}╮`,
     `│${title.padStart(Math.floor((width - 2 + title.length) / 2)).padEnd(width - 2)}│`,
     `│ ${config.bot.theme} • v${config.bot.version}`.padEnd(width - 1) + '│',
-    `╰${config.branding.styles.title.repeat(width - 2)}╯`,
+    `╰${'═'.repeat(width - 2)}╯`,
     `${config.branding.emojis.spark} ${config.bot.description}`,
-    `${config.branding.emojis.bullet} Platform: ${platform}  ${config.branding.emojis.ok} Online`,
+    `╰─ ${config.branding.emojis.ok} ${platform} command center ─╯`,
   ];
   let number = 1;
   for (const [category, items] of sortedGroups) {
-    lines.push(`\n┏━ ${config.branding.emojis.spark} ${category.toUpperCase()} ${'━'.repeat(Math.max(2, width - category.length - 8))}┓`);
+    const icon = categoryIcons[category] || config.branding.emojis.spark;
+    lines.push(`\n┏━ ${icon} ${category.toUpperCase()} ${'━'.repeat(Math.max(2, width - category.length - 10))}┓`);
     for (const item of items) {
       const aliases = item.aliases?.length ? ` [${item.aliases.join(', ')}]` : '';
       const lock = item.permission === 'owner' ? ' 🔒' : '';
@@ -52,6 +54,6 @@ export function formatMenu(commands, platform) {
   }
   lines.push(`\n${line}`);
   lines.push(`${config.branding.emojis.crown} ${number - 1} commands  •  Prefix: ${config.command.prefix}`);
-  lines.push(`Type ${config.command.prefix}help for this menu again.`);
+  lines.push(`Use ${config.command.prefix}wa-status to check WhatsApp or ${config.command.prefix}wa-pair to pair.`);
   return lines.join('\n');
 }
