@@ -18,6 +18,7 @@ export async function startWhatsApp(commands, app) {
     lastConnectionAt: null,
     lastDisconnectAt: null,
     lastDisconnectReason: null,
+    lastPairingError: null,
     get registered() { return Boolean(state.creds.registered); },
     requestPairingCode: async (phone) => {
       if (state.creds.registered) throw new Error('WhatsApp is already registered');

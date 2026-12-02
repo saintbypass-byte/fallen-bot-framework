@@ -43,6 +43,7 @@ export default ownerCommand(
       whatsapp.lastConnectionAt ? `Last connected: ${whatsapp.lastConnectionAt}` : null,
       whatsapp.lastDisconnectAt ? `Last disconnected: ${whatsapp.lastDisconnectAt}` : null,
       whatsapp.lastDisconnectReason ? `Last disconnect reason: ${whatsapp.lastDisconnectReason}` : null,
+      whatsapp.lastPairingError ? `Last pairing error: ${whatsapp.lastPairingError}` : null,
       '',
       whatsapp.persistentStorageConfigured
         ? 'The auth files are on the configured persistent mount, but no separate cloud backup is enabled.'

@@ -38,7 +38,28 @@ export default ownerCommand(
     const progress = await reply('⏳ Preparing WhatsApp pairing…');
     await new Promise((resolve) => setTimeout(resolve, 900));
     await raw?.replyWithChatAction?.('typing');
-    const code = await whatsapp.requestPairingCode(phone);
+    let code;
+    let pairingError;
+    for (let attempt = 0; attempt < 2 && !code; attempt += 1) {
+      try {
+        code = await app.whatsapp.requestPairingCode(phone);
+      } catch (error) {
+        pairingError = error;
+        app.whatsapp.lastPairingError = error?.message || String(error);
+        if (attempt === 0) await new Promise((resolve) => setTimeout(resolve, 1500));
+      }
+    }
+    if (!code) {
+      const detail = pairingError?.message ? `\nDetails: ${pairingError.message}` : '';
+      const retry = 'Wait 10 seconds for WhatsApp to reconnect, then send .wa-pair <country-code-number> again.';
+      if (progress?.message_id && raw?.api?.editMessageText) {
+        await raw.api.editMessageText(raw.chat.id, progress.message_id, `❌ WhatsApp pairing is not ready.${detail}\n\n${retry}`);
+      } else {
+        await reply(`❌ WhatsApp pairing is not ready.${detail}\n\n${retry}`);
+      }
+      return;
+    }
+    app.whatsapp.lastPairingError = null;
     if (raw?.replyWithPhoto) {
       try {
         await raw.replyWithPhoto(new InputFile(pairingImagePath), { caption: '✦ FALLEN WhatsApp pairing is ready ✦' });
