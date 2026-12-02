@@ -9,8 +9,10 @@ import { whatsappAuthPath } from '../utils/paths.js';
 export async function startWhatsApp(commands, app) {
   const { state, saveCreds } = await useMultiFileAuthState(whatsappAuthPath);
   const socket = makeWASocket({ auth: state, browser: Browsers.ubuntu('FALLEN'), printQRInTerminal: false, logger });
+  const knownChats = app.whatsapp?.chats || new Map();
   app.whatsapp = {
     socket,
+    chats: knownChats,
     status: state.creds.registered ? 'connecting' : 'waiting_for_pairing',
     authPath: whatsappAuthPath,
     storageDir: process.env.STORAGE_DIR || 'project directory',
@@ -73,6 +75,9 @@ export async function startWhatsApp(commands, app) {
       stats.increment('received');
       const text = message.message.conversation || message.message.extendedTextMessage?.text || '';
       const jid = message.key.remoteJid;
+      if (jid && jid !== 'status@broadcast') {
+        app.whatsapp.chats.set(jid, { jid, lastSeenAt: new Date().toISOString() });
+      }
       const sender = message.key.participant || jid;
       const ownerJid = `${config.bot.ownerNumber}@s.whatsapp.net`;
       let isAdmin = false;

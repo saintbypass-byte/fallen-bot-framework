@@ -37,6 +37,7 @@ export default ownerCommand(
       `Connection: ${connection}`,
       `Registered session: ${sessionPresent ? '✅ Present' : '❌ Not found'}`,
       `Session files: ${sessionFiles}`,
+      `Known chats this runtime: ${whatsapp.chats?.size || 0}`,
       `Storage path: ${whatsapp.authPath}`,
       `Persistent storage flag: ${persistent}`,
       `External session backup: ${backup}`,
