@@ -11,6 +11,13 @@ export async function startWhatsApp(commands, app) {
   const socket = makeWASocket({ auth: state, browser: Browsers.ubuntu('FALLEN'), printQRInTerminal: false, logger });
   app.whatsapp = {
     socket,
+    status: state.creds.registered ? 'connecting' : 'waiting_for_pairing',
+    authPath: whatsappAuthPath,
+    storageDir: process.env.STORAGE_DIR || 'project directory',
+    persistentStorageConfigured: process.env.PERSISTENT_STORAGE === 'true',
+    lastConnectionAt: null,
+    lastDisconnectAt: null,
+    lastDisconnectReason: null,
     get registered() { return Boolean(state.creds.registered); },
     requestPairingCode: async (phone) => {
       if (state.creds.registered) throw new Error('WhatsApp is already registered');
@@ -36,11 +43,19 @@ export async function startWhatsApp(commands, app) {
   socket.ev.on('connection.update', async ({ connection, lastDisconnect, qr }) => {
     if (qr && config.platforms.whatsapp.authMode === 'qr') qrcode.generate(qr, { small: true });
     if (qr && config.platforms.whatsapp.authMode === 'pairing' && !state.creds.registered) {
+      app.whatsapp.status = 'waiting_for_pairing';
       logger.info('WhatsApp is waiting for pairing. Use the owner-only Telegram command .wa-pair <country-code-number>.');
     }
-    if (connection === 'open') logger.info('WhatsApp connected');
+    if (connection === 'open') {
+      app.whatsapp.status = 'connected';
+      app.whatsapp.lastConnectionAt = new Date().toISOString();
+      logger.info('WhatsApp connected');
+    }
     if (connection === 'close') {
+      app.whatsapp.status = 'disconnected';
+      app.whatsapp.lastDisconnectAt = new Date().toISOString();
       const status = lastDisconnect?.error?.output?.statusCode;
+      app.whatsapp.lastDisconnectReason = status || 'connection closed';
       if (status !== DisconnectReason.loggedOut) {
         logger.warn('WhatsApp disconnected; reconnecting');
         setTimeout(() => startWhatsApp(commands, app), config.runtime.reconnectDelayMs);
