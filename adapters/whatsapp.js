@@ -132,14 +132,18 @@ export async function startWhatsApp(commands, app) {
   });
   socket.ev.on('messages.upsert', async ({ messages }) => {
     for (const message of messages) {
-      if (!message.message || message.key.fromMe) continue;
-      stats.increment('received');
+      if (!message.message) continue;
       const text = message.message.conversation || message.message.extendedTextMessage?.text || '';
+      // Outgoing messages are normally ignored to prevent reply loops. Allow only
+      // explicit bot commands from the paired account's own phone/device.
+      if (message.key.fromMe && !text.trim().startsWith(config.command.prefix)) continue;
+      stats.increment('received');
       const jid = message.key.remoteJid;
       if (jid && jid !== 'status@broadcast') {
         app.whatsapp.chats.set(jid, { jid, lastSeenAt: new Date().toISOString() });
       }
-      const sender = message.key.participant || jid;
+      const pairedJid = state.creds.me?.id?.split(':')[0] || `${config.bot.ownerNumber}@s.whatsapp.net`;
+      const sender = message.key.fromMe ? pairedJid : (message.key.participant || jid);
       const ownerJid = `${config.bot.ownerNumber}@s.whatsapp.net`;
       let isAdmin = false;
       if (jid?.endsWith('@g.us')) {
@@ -150,7 +154,7 @@ export async function startWhatsApp(commands, app) {
       }
       const context = {
         platform: 'whatsapp', text, sender, chatId: jid, isGroup: jid?.endsWith('@g.us'), isAdmin, config,
-        isOwner: sender === ownerJid || sender.replace(/\D/g, '') === config.bot.ownerNumber,
+        isOwner: message.key.fromMe || sender === ownerJid || sender.replace(/\D/g, '') === config.bot.ownerNumber,
         raw: message, client: socket, messageKey: message.key,
         reply: (content) => socket.sendMessage(jid, { text: content }),
         deleteMessage: () => socket.sendMessage(jid, { delete: message.key }),
