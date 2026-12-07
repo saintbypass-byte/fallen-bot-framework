@@ -1,4 +1,4 @@
-import makeWASocket, { Browsers, DisconnectReason, useMultiFileAuthState } from 'baileys';
+import makeWASocket, { Browsers, DisconnectReason, fetchLatestWaWebVersion, useMultiFileAuthState } from 'baileys';
 import qrcode from 'qrcode-terminal';
 import { logger } from '../utils/logger.js';
 import config from '../config.js';
@@ -8,7 +8,21 @@ import { whatsappAuthPath } from '../utils/paths.js';
 
 export async function startWhatsApp(commands, app) {
   const { state, saveCreds } = await useMultiFileAuthState(whatsappAuthPath);
-  const socket = makeWASocket({ auth: state, browser: Browsers.ubuntu('FALLEN'), printQRInTerminal: false, logger });
+  let version;
+  try {
+    const latest = await fetchLatestWaWebVersion();
+    version = latest.version;
+    logger.info({ version, isLatest: latest.isLatest }, 'Using the latest WhatsApp Web version for Baileys');
+  } catch (error) {
+    logger.warn({ err: error }, 'Could not fetch the latest WhatsApp Web version; using Baileys defaults');
+  }
+  const socket = makeWASocket({
+    auth: state,
+    browser: Browsers.macOS('Chrome'),
+    ...(version ? { version } : {}),
+    printQRInTerminal: false,
+    logger,
+  });
   const knownChats = app.whatsapp?.chats || new Map();
   const pairingState = app.pairingState || { phone: null, resolve: null, reject: null, timer: null };
   app.pairingState = pairingState;
